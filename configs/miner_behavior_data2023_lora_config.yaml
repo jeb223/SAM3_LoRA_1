@@ -1,0 +1,70 @@
+# SAM3 LoRA Training Configuration for miner_behavior_data2023
+# Recommended entrypoint:
+#   python train_sam3_lora_coco.py --config configs/miner_behavior_data2023_lora_config.yaml --device 0
+
+model:
+  name: "facebook/sam3"
+  cache_dir: null
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.1
+
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "out_proj"
+    - "qkv"
+    - "proj"
+
+  apply_to_vision_encoder: true
+  apply_to_text_encoder: false
+  apply_to_geometry_encoder: false
+  apply_to_detr_encoder: true
+  apply_to_detr_decoder: true
+  apply_to_mask_decoder: true
+
+training:
+  data_dir: "E:/SAM3_LoRA_1/data/miner_behavior_data2023_sam3"
+  batch_size: 1
+  num_workers: 2
+  train_images_per_epoch: 10000
+
+  learning_rate: 5e-5
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1e-8
+  max_grad_norm: 1.0
+
+  num_epochs: 30
+  warmup_steps: 500
+  lr_scheduler: "cosine"
+
+  logging_steps: 10
+  eval_steps: 1000
+  save_steps: 1000
+  save_total_limit: 5
+
+  mixed_precision: "bf16"
+  seed: 42
+  gradient_accumulation_steps: 16
+
+output:
+  output_dir: "outputs/sam3_lora_miner_behavior_data2023"
+  logging_dir: "logs"
+  save_lora_only: true
+  push_to_hub: false
+  hub_model_id: null
+
+evaluation:
+  metric: "iou"
+  save_predictions: false
+  compute_metrics_during_training: true
+
+hardware:
+  device: "cuda"
+  dataloader_pin_memory: true
+  use_compile: false

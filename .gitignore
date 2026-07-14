@@ -1,0 +1,93 @@
+# SAM3 LoRA - Git Ignore
+
+# SAM3 official repository (users should clone separately)
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+.venv-backups/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Training outputs
+outputs/
+output/
+experiments/
+logs/
+checkpoints/
+dumps/
+figures/
+tmp/
+_doc_build/
+docx_render_check*/
+
+# Data
+/data/
+datasets/
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.json
+!*_annotations.coco.json
+
+# Models
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Demo media shipped with the upstream SAM3 source, not required for training/inference
+sam3/assets/dog.gif
+sam3/assets/player.gif
+sam3/assets/videos/
+
+# Local research/diagram artifacts
+history/
+icons/
+*.drawio
+*.docx
+PAPER_*.md
+tools/update_thesis_ch3_sections.py
+
+# System
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.log
+*.tmp
+*.temp
+.hf_home/

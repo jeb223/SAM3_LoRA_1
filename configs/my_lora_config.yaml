@@ -1,0 +1,126 @@
+# SAM3 LoRA Training Configuration - LIGHT VERSION
+# Lighter LoRA configuration for memory-constrained training
+# Use this for faster iteration and lower memory usage
+
+# Model settings
+model:
+  name: "facebook/sam3"
+  cache_dir: null
+  srf_lite:
+    enabled: true
+    num_levels: 4
+    bottleneck_dim: 64
+    interpolation_mode: "bilinear"
+    alpha_init: 0.1
+
+# LoRA settings - REDUCED for memory efficiency
+lora:
+  rank: 16                   # Reduced from 32 (less capacity but faster)
+  alpha: 32                  # 2x rank
+  dropout: 0.05
+
+  # Target ONLY attention layers (skip MLP for memory savings)
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "out_proj"
+    - "qkv"                  # Fused Q/K/V projection in vision backbone
+    - "proj"                 # Output projection in vision backbone attention
+
+    # NOT including fc1/fc2 - saves memory
+
+  # Apply LoRA to selected components (true = train LoRA adapters, false = frozen)
+  apply_to_vision_encoder: true    # Adapt vision encoder for underground image appearance
+  apply_to_text_encoder: false     # Keep text encoder frozen to preserve prompt semantics
+  apply_to_geometry_encoder: false # Keep geometry encoder frozen
+  apply_to_detr_encoder: true      # Adapt DETR encoder for cross-modal feature fusion
+  apply_to_detr_decoder: true      # Adapt DETR decoder for target query decoding
+  apply_to_mask_decoder: true      # Adapt mask decoder for final segmentation
+
+# Training settings
+training:
+  data_dir: "data"
+  resume_lora_weights: null
+  batch_size: 1         # Closed-set negative prompts increase per-sample query count
+  num_workers: 2
+
+  learning_rate: 1e-4        # Fresh LoRA training from the base SAM3 model
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1e-8
+  max_grad_norm: 1.0
+
+  num_epochs: 100
+  warmup_steps: 200
+  lr_scheduler: "cosine"
+
+  logging_steps: 10
+  eval_steps: 100
+  save_steps: 100
+  save_total_limit: 5
+
+  mixed_precision: "bf16"
+  seed: 42
+  gradient_accumulation_steps: 16  # Effective batch = 1 x 16 = 16
+
+  closed_set_training:
+    enabled: true
+    query_mode: "positive_negative"
+    negative_categories_per_image: 5
+    validation_negative_categories_per_image: 5
+    negative_sampling_seed: 42
+
+  low_light_augmentation:
+    enabled: true
+    probability: 0.5
+    brightness_range: [0.35, 1.0]
+    contrast_range: [0.7, 1.25]
+    gamma_range: [1.0, 2.2]
+    noise_std_range: [0.0, 0.04]
+    blur_radius_range: [0.0, 1.2]
+    flashlight_prob: 0.35
+    flashlight_darkness_range: [0.12, 0.4]
+    flashlight_gain_range: [0.7, 1.3]
+    flashlight_sigma_range: [0.18, 0.4]
+    grayscale_prob: 0.05
+
+  boundary_optimization:
+    enabled: true
+    loss_weight: 20.0
+    dice_weight: 5.0
+    cldice_weight: 2.0
+    boundary_width: 2
+    focal_alpha: 0.75
+    focal_gamma: 2.0
+    cldice_iterations: 5
+
+  semantic_optimization:
+    enabled: true
+    loss_weight: 20.0
+    dice_weight: 30.0
+    presence_weight: 1.0
+    focal: true
+    focal_alpha: 0.6
+    focal_gamma: 2.0
+    downsample: false
+    presence_head: true
+    presence_loss: false
+
+output:
+  output_dir: "outputs/sam3_lora_museg_posneg_fresh"
+  logging_dir: "logs"
+  save_lora_only: true
+  push_to_hub: false
+  hub_model_id: null
+
+evaluation:
+  metric: "iou"
+  save_predictions: false
+  compute_metrics_during_training: true
+
+hardware:
+  device: "cuda"
+  dataloader_pin_memory: true
+  use_compile: false

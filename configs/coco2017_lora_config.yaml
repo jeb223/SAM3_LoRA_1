@@ -1,0 +1,107 @@
+# SAM3 LoRA Training Configuration for COCO2017
+# Use with train_sam3_lora_coco.py after converting COCO2017 into this layout:
+#   data/coco2017_sam3/train/_annotations.coco.json
+#   data/coco2017_sam3/valid/_annotations.coco.json
+
+model:
+  name: "facebook/sam3"
+  cache_dir: null
+  srf_lite:
+    enabled: true
+    num_levels: 4
+    bottleneck_dim: 64
+    interpolation_mode: "bilinear"
+    alpha_init: 0.1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "out_proj"
+    - "qkv"
+    - "proj"
+
+  apply_to_vision_encoder: true
+  apply_to_text_encoder: false
+  apply_to_geometry_encoder: false
+  apply_to_detr_encoder: true
+  apply_to_detr_decoder: true
+  apply_to_mask_decoder: true
+
+training:
+  data_dir: "data/coco2017_sam3"
+  resume_lora_weights: null
+  batch_size: 1
+  num_workers: 2
+  train_images_per_epoch: 10000
+
+  learning_rate: 1e-4
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1e-8
+  max_grad_norm: 1.0
+
+  num_epochs: 20
+  warmup_steps: 500
+  lr_scheduler: "cosine"
+
+  logging_steps: 10
+  eval_steps: 1000
+  save_steps: 1000
+  save_total_limit: 5
+
+  mixed_precision: "bf16"
+  seed: 42
+  gradient_accumulation_steps: 16
+
+  closed_set_training:
+    enabled: true
+    query_mode: "positive_negative"
+    negative_categories_per_image: 5
+    validation_negative_categories_per_image: 5
+    negative_sampling_seed: 42
+
+  boundary_optimization:
+    enabled: true
+    loss_weight: 20.0
+    dice_weight: 5.0
+    cldice_weight: 2.0
+    boundary_width: 2
+    focal_alpha: 0.75
+    focal_gamma: 2.0
+    cldice_iterations: 5
+
+  semantic_optimization:
+    enabled: true
+    loss_weight: 20.0
+    dice_weight: 30.0
+    presence_weight: 1.0
+    focal: true
+    focal_alpha: 0.6
+    focal_gamma: 2.0
+    downsample: false
+    presence_head: true
+    presence_loss: false
+
+output:
+  output_dir: "outputs/sam3_lora_coco2017_latest"
+  logging_dir: "logs"
+  save_lora_only: true
+  push_to_hub: false
+  hub_model_id: null
+
+evaluation:
+  metric: "iou"
+  save_predictions: false
+  compute_metrics_during_training: true
+
+hardware:
+  device: "cuda"
+  dataloader_pin_memory: true
+  use_compile: false
